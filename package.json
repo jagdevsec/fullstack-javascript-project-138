@@ -22,15 +22,19 @@
     "test:coverage": "vitest run --coverage",
     "lint": "oxlint",
     "format": "oxfmt",
-    "format:check": "oxfmt --check"
+    "format:check": "oxfmt --check",
+    "test:debug": "cross-env DEBUG=page-loader,axios NODE_DEBUG=nock:* vitest run"
   },
   "dependencies": {
     "axios": "^1.22.0",
+    "axios-debug-log": "^1.0.0",
     "cheerio": "^1.2.0",
-    "commander": "^15.1.0"
+    "commander": "^15.1.0",
+    "debug": "^4.4.3"
   },
   "devDependencies": {
     "@vitest/coverage-v8": "^5.1.2",
+    "cross-env": "^10.1.0",
     "nock": "^15.0.7",
     "oxfmt": "^0.81.0",
     "oxlint": "^1.96.0",

@@ -57,8 +57,23 @@ nock usa el registro de Node, así que sus logs se activan con `NODE_DEBUG`. Par
 npm run test:debug   # DEBUG=page-loader,axios NODE_DEBUG=nock:*
 ```
 
+### Errores
+
+La biblioteca rechaza la promesa con un mensaje claro cuando algo falla; la utilidad lo muestra en `stderr` y termina con código `1`:
+
+- respuestas HTTP distintas de `200` o fallos de red al descargar la página o sus recursos;
+- directorio de salida inexistente, que no es un directorio o sin permisos de escritura.
+
+```bash
+$ page-loader --output /no-existe https://codica.la/cursos
+Output directory /no-existe does not exist
+$ page-loader https://codica.la/no-existe
+Failed to load page https://codica.la/no-existe: request failed with status code 404
+```
+
 ### Grabaciones
 
+- Manejo de errores (directorio inexistente y página 404): [https://asciinema.org/a/WGDME3Jaxni5izEm](https://asciinema.org/a/WGDME3Jaxni5izEm)
 - Logs de depuración de `page-loader` y `axios`: [https://asciinema.org/a/iKH0LfHHHbzqc3CL](https://asciinema.org/a/iKH0LfHHHbzqc3CL)
 - Descarga de una página con sus recursos locales (imágenes, estilos y scripts): [https://asciinema.org/a/6H6tXfCBXzNlwKrD](https://asciinema.org/a/6H6tXfCBXzNlwKrD)
 - Descarga de una página con sus imágenes: [https://asciinema.org/a/xKtWoGdPMZd4YrjA](https://asciinema.org/a/xKtWoGdPMZd4YrjA)

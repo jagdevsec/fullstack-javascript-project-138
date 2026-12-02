@@ -10,6 +10,54 @@ const log = debug("page-loader");
 // axios-debug-log hooks the CommonJS build of axios, so attach it to the instance used here.
 axiosDebugLog.addLogger(axios);
 
+const describeRequestError = (error) =>
+  error.response ? `request failed with status code ${error.response.status}` : error.message;
+
+const fileErrorMessages = {
+  ENOENT: (target) => `Output directory ${target} does not exist`,
+  ENOTDIR: (target) => `Output path ${target} is not a directory`,
+  EACCES: (target) => `Permission denied: ${target}`,
+  EPERM: (target) => `Permission denied: ${target}`,
+};
+
+const toFileError = (error, target) => {
+  const buildMessage = fileErrorMessages[error.code];
+  const message = buildMessage
+    ? buildMessage(target)
+    : `File system error on ${target}: ${error.message}`;
+
+  return new Error(message, { cause: error });
+};
+
+const requestConfig = (responseType) => ({
+  responseType,
+  validateStatus: (status) => status === 200,
+});
+
+const fetchData = (url, responseType, kind) =>
+  axios.get(url, requestConfig(responseType)).catch((error) => {
+    throw new Error(`Failed to load ${kind} ${url}: ${describeRequestError(error)}`, {
+      cause: error,
+    });
+  });
+
+const checkOutputDir = (outputDir) =>
+  fs
+    .stat(outputDir)
+    .catch((error) => {
+      throw toFileError(error, outputDir);
+    })
+    .then((stats) => {
+      if (!stats.isDirectory()) {
+        throw new Error(fileErrorMessages.ENOTDIR(outputDir));
+      }
+    });
+
+const writeFile = (filepath, data, target) =>
+  fs.writeFile(filepath, data).catch((error) => {
+    throw toFileError(error, target);
+  });
+
 const slugify = (text) => text.replace(/[^a-zA-Z0-9]/g, "-");
 
 const buildPageName = (url) => slugify(`${url.host}${url.pathname}`.replace(/\/+$/, ""));
@@ -53,9 +101,8 @@ const downloadResource = ({ url, filename }, filesDir) => {
   const filepath = path.join(filesDir, filename);
   log("downloading resource %s", url);
 
-  return axios
-    .get(url, { responseType: "arraybuffer" })
-    .then(({ data }) => fs.writeFile(filepath, data))
+  return fetchData(url, "arraybuffer", "resource")
+    .then(({ data }) => writeFile(filepath, data, filesDir))
     .then(() => log("resource saved to %s", filepath));
 };
 
@@ -67,11 +114,17 @@ const pageLoader = (pageUrl, outputDir = process.cwd()) => {
 
   log("loading page %s into %s", pageUrl, outputDir);
 
-  return axios
-    .get(pageUrl, { responseType: "text" })
+  return checkOutputDir(outputDir)
+    .then(() => fetchData(pageUrl, "text", "page"))
     .then(({ data }) => localizeResources(data, pageUrl, filesDirname))
     .then((page) =>
-      Promise.all([page, page.resources.length > 0 && fs.mkdir(filesDir, { recursive: true })]),
+      Promise.all([
+        page,
+        page.resources.length > 0 &&
+          fs.mkdir(filesDir, { recursive: true }).catch((error) => {
+            throw toFileError(error, outputDir);
+          }),
+      ]),
     )
     .then(([page]) =>
       Promise.all([
@@ -79,7 +132,7 @@ const pageLoader = (pageUrl, outputDir = process.cwd()) => {
         ...page.resources.map((resource) => downloadResource(resource, filesDir)),
       ]),
     )
-    .then(([page]) => fs.writeFile(htmlPath, page.html))
+    .then(([page]) => writeFile(htmlPath, page.html, outputDir))
     .then(() => {
       log("page saved to %s", htmlPath);
 

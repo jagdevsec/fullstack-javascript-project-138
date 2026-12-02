@@ -44,6 +44,7 @@ pageLoader("https://codica.la/cursos", "/var/tmp").then((filepath) => console.lo
 
 ### Grabaciones
 
+- Descarga de una página con sus recursos locales (imágenes, estilos y scripts): [https://asciinema.org/a/6H6tXfCBXzNlwKrD](https://asciinema.org/a/6H6tXfCBXzNlwKrD)
 - Descarga de una página con sus imágenes: [https://asciinema.org/a/xKtWoGdPMZd4YrjA](https://asciinema.org/a/xKtWoGdPMZd4YrjA)
 - Descarga de una página: [https://asciinema.org/a/KHxTkk7TqGAzA6Ch](https://asciinema.org/a/KHxTkk7TqGAzA6Ch)
 

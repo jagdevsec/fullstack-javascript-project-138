@@ -14,29 +14,47 @@ const readFixture = (filename, encoding = "utf-8") =>
 // Cheerio changes whitespace between tags, so compare the markup without it.
 const normalize = (html) => cheerio.load(html).html().replace(/>\s+</g, "><").trim();
 
-const pageUrl = "https://codica.la/cursos";
+const origin = "https://codica.la";
+const pageUrl = `${origin}/cursos`;
 const htmlFilename = "codica-la-cursos.html";
 const filesDirname = "codica-la-cursos_files";
-const imageFilename = "codica-la-assets-professions-nodejs.png";
+
+const resources = [
+  {
+    urlPath: "/assets/professions/nodejs.png",
+    fixture: "nodejs.png",
+    filename: "codica-la-assets-professions-nodejs.png",
+  },
+  {
+    urlPath: "/assets/application.css",
+    fixture: "application.css",
+    filename: "codica-la-assets-application.css",
+  },
+  {
+    urlPath: "/packs/js/runtime.js",
+    fixture: "runtime.js",
+    filename: "codica-la-packs-js-runtime.js",
+  },
+  { urlPath: "/cursos", fixture: "codica-cursos.html", filename: "codica-la-cursos.html" },
+];
 
 let tempDir;
 let pageHtml;
 let expectedHtml;
-let image;
+let resourceContents;
 
 const mockPage = () => {
-  nock("https://codica.la")
-    .get("/cursos")
-    .reply(200, pageHtml)
-    .get("/assets/professions/nodejs.png")
-    .reply(200, image);
+  nock(origin).get("/cursos").reply(200, pageHtml);
+  resources.forEach(({ urlPath }, index) => {
+    nock(origin).get(urlPath).reply(200, resourceContents[index]);
+  });
 };
 
 beforeAll(async () => {
   nock.disableNetConnect();
   pageHtml = await readFixture("codica-cursos.html");
   expectedHtml = await readFixture(path.join("expected", "codica-cursos.html"));
-  image = await readFixture("nodejs.png", null);
+  resourceContents = await Promise.all(resources.map(({ fixture }) => readFixture(fixture, null)));
 });
 
 beforeEach(async () => {
@@ -49,7 +67,7 @@ afterEach(() => {
 });
 
 describe("pageLoader", () => {
-  test("saves the page with local links to its images", async () => {
+  test("saves the page with links to local resources", async () => {
     mockPage();
 
     const filepath = await pageLoader(pageUrl, tempDir);
@@ -59,13 +77,23 @@ describe("pageLoader", () => {
     expect(normalize(savedHtml)).toBe(normalize(expectedHtml));
   });
 
-  test("downloads the images into the _files directory", async () => {
+  test.each(resources.map((resource, index) => [resource.filename, index]))(
+    "downloads %s into the _files directory",
+    async (filename, index) => {
+      mockPage();
+
+      await pageLoader(pageUrl, tempDir);
+
+      const saved = await fs.readFile(path.join(tempDir, filesDirname, filename));
+      expect(saved.equals(resourceContents[index])).toBe(true);
+    },
+  );
+
+  test("requests only resources on the same host", async () => {
     mockPage();
 
     await pageLoader(pageUrl, tempDir);
 
-    const savedImage = await fs.readFile(path.join(tempDir, filesDirname, imageFilename));
-    expect(savedImage.equals(image)).toBe(true);
     expect(nock.isDone()).toBe(true);
   });
 
@@ -82,8 +110,8 @@ describe("pageLoader", () => {
     ["https://codica.la/cursos/", "codica-la-cursos.html"],
     ["http://ru.hexlet.io/courses/js-asynchronous", "ru-hexlet-io-courses-js-asynchronous.html"],
   ])("names the file for %s as %s", async (url, filename) => {
-    const { origin, pathname } = new URL(url);
-    nock(origin).get(pathname).reply(200, "<html><body></body></html>");
+    const { origin: urlOrigin, pathname } = new URL(url);
+    nock(urlOrigin).get(pathname).reply(200, "<html><body></body></html>");
 
     const filepath = await pageLoader(url, tempDir);
 
@@ -91,7 +119,7 @@ describe("pageLoader", () => {
   });
 
   test("rejects when the server answers with an error", async () => {
-    nock("https://codica.la").get("/cursos").reply(404);
+    nock(origin).get("/cursos").reply(404);
 
     await expect(pageLoader(pageUrl, tempDir)).rejects.toThrow();
   });

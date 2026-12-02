@@ -11,21 +11,31 @@ const buildResourceName = (url) => {
   const extension = path.extname(url.pathname);
   const pathWithoutExtension = url.pathname.slice(0, url.pathname.length - extension.length);
 
-  return `${slugify(`${url.host}${pathWithoutExtension}`)}${extension}`;
+  return `${slugify(`${url.host}${pathWithoutExtension}`)}${extension || ".html"}`;
 };
 
-const localizeImages = (html, pageUrl, filesDirname) => {
+const resourceAttributes = {
+  img: "src",
+  link: "href",
+  script: "src",
+};
+
+const localizeResources = (html, pageUrl, filesDirname) => {
   const $ = cheerio.load(html);
+  const { host } = new URL(pageUrl);
 
-  const resources = $("img[src]")
-    .toArray()
-    .map((element) => {
-      const url = new URL($(element).attr("src"), pageUrl);
-      const filename = buildResourceName(url);
-      $(element).attr("src", `${filesDirname}/${filename}`);
+  const resources = Object.entries(resourceAttributes).flatMap(([tag, attribute]) =>
+    $(`${tag}[${attribute}]`)
+      .toArray()
+      .map((element) => ({ element, url: new URL($(element).attr(attribute), pageUrl) }))
+      .filter(({ url }) => url.host === host)
+      .map(({ element, url }) => {
+        const filename = buildResourceName(url);
+        $(element).attr(attribute, `${filesDirname}/${filename}`);
 
-      return { url: url.toString(), filename };
-    });
+        return { url: url.toString(), filename };
+      }),
+  );
 
   return { html: $.html(), resources };
 };
@@ -43,7 +53,7 @@ const pageLoader = (pageUrl, outputDir = process.cwd()) => {
 
   return axios
     .get(pageUrl, { responseType: "text" })
-    .then(({ data }) => localizeImages(data, pageUrl, filesDirname))
+    .then(({ data }) => localizeResources(data, pageUrl, filesDirname))
     .then((page) =>
       Promise.all([page, page.resources.length > 0 && fs.mkdir(filesDir, { recursive: true })]),
     )

@@ -1,6 +1,7 @@
 # Cargador de Páginas
 
 [![hexlet-check](https://github.com/jagdevsec/fullstack-javascript-project-138/actions/workflows/hexlet-check.yml/badge.svg)](https://github.com/jagdevsec/fullstack-javascript-project-138/actions)
+[![ci](https://github.com/jagdevsec/fullstack-javascript-project-138/actions/workflows/ci.yml/badge.svg)](https://github.com/jagdevsec/fullstack-javascript-project-138/actions/workflows/ci.yml)
 
 A nivel básico, aprenderás a trabajar con código asincrónico en JavaScript, escribir pruebas con Mock / Stub, manejar errores y excepciones, DOM, promesas, async / await, y trabajar con HTTP.
 
@@ -13,16 +14,47 @@ Así debería funcionar: https://asciinema.org/a/dVKok25V5xW2SkjMF4LE8fZOw
 
 ## Instalación
 
-<!-- Describa la instalación: clonación, dependencias, variables de entorno -->
-
 ```bash
 git clone https://github.com/jagdevsec/fullstack-javascript-project-138.git
 cd fullstack-javascript-project-138
+npm ci
+npm link
 ```
 
 ## Uso
 
-<!-- Agregue ejemplos de ejecución y una grabación de asciinema: esto es lo que miran los empleadores -->
+Descarga una página y la guarda en el directorio indicado (por defecto, el directorio actual). Muestra la ruta completa del archivo guardado.
+
+```bash
+page-loader --output /var/tmp https://codica.la/cursos
+/var/tmp/codica-la-cursos.html
+```
+
+```bash
+page-loader -h
+```
+
+Como biblioteca:
+
+```js
+import pageLoader from "@hexlet/code";
+
+pageLoader("https://codica.la/cursos", "/var/tmp").then((filepath) => console.log(filepath));
+```
+
+### Grabaciones
+
+- Descarga de una página: [https://asciinema.org/a/KHxTkk7TqGAzA6Ch](https://asciinema.org/a/KHxTkk7TqGAzA6Ch)
+
+## Desarrollo
+
+```bash
+make install        # instala las dependencias
+make lint           # ejecuta oxlint
+make format-check   # comprueba el formato con oxfmt
+make test           # ejecuta las pruebas con Vitest
+make test-coverage  # ejecuta las pruebas y comprueba el umbral de cobertura
+```
 
 ---
 

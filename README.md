@@ -42,8 +42,24 @@ import pageLoader from "@hexlet/code";
 pageLoader("https://codica.la/cursos", "/var/tmp").then((filepath) => console.log(filepath));
 ```
 
+### Depuración
+
+La biblioteca registra sus eventos con [debug](https://github.com/debug-js/debug) en el namespace `page-loader`. Las peticiones de axios se registran en el namespace `axios` (con `axios-debug-log`).
+
+```bash
+DEBUG=page-loader page-loader --output /var/tmp https://codica.la/cursos
+DEBUG=page-loader,axios page-loader --output /var/tmp https://codica.la/cursos
+```
+
+nock usa el registro de Node, así que sus logs se activan con `NODE_DEBUG`. Para ejecutar las pruebas con todos los logs:
+
+```bash
+npm run test:debug   # DEBUG=page-loader,axios NODE_DEBUG=nock:*
+```
+
 ### Grabaciones
 
+- Logs de depuración de `page-loader` y `axios`: [https://asciinema.org/a/iKH0LfHHHbzqc3CL](https://asciinema.org/a/iKH0LfHHHbzqc3CL)
 - Descarga de una página con sus recursos locales (imágenes, estilos y scripts): [https://asciinema.org/a/6H6tXfCBXzNlwKrD](https://asciinema.org/a/6H6tXfCBXzNlwKrD)
 - Descarga de una página con sus imágenes: [https://asciinema.org/a/xKtWoGdPMZd4YrjA](https://asciinema.org/a/xKtWoGdPMZd4YrjA)
 - Descarga de una página: [https://asciinema.org/a/KHxTkk7TqGAzA6Ch](https://asciinema.org/a/KHxTkk7TqGAzA6Ch)

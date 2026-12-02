@@ -2,6 +2,13 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import axios from "axios";
 import * as cheerio from "cheerio";
+import debug from "debug";
+import axiosDebugLog from "axios-debug-log";
+
+const log = debug("page-loader");
+
+// axios-debug-log hooks the CommonJS build of axios, so attach it to the instance used here.
+axiosDebugLog.addLogger(axios);
 
 const slugify = (text) => text.replace(/[^a-zA-Z0-9]/g, "-");
 
@@ -37,19 +44,28 @@ const localizeResources = (html, pageUrl, filesDirname) => {
       }),
   );
 
+  log("found %d local resources", resources.length);
+
   return { html: $.html(), resources };
 };
 
-const downloadResource = ({ url, filename }, filesDir) =>
-  axios
+const downloadResource = ({ url, filename }, filesDir) => {
+  const filepath = path.join(filesDir, filename);
+  log("downloading resource %s", url);
+
+  return axios
     .get(url, { responseType: "arraybuffer" })
-    .then(({ data }) => fs.writeFile(path.join(filesDir, filename), data));
+    .then(({ data }) => fs.writeFile(filepath, data))
+    .then(() => log("resource saved to %s", filepath));
+};
 
 const pageLoader = (pageUrl, outputDir = process.cwd()) => {
   const pageName = buildPageName(new URL(pageUrl));
   const htmlPath = path.resolve(outputDir, `${pageName}.html`);
   const filesDirname = `${pageName}_files`;
   const filesDir = path.resolve(outputDir, filesDirname);
+
+  log("loading page %s into %s", pageUrl, outputDir);
 
   return axios
     .get(pageUrl, { responseType: "text" })
@@ -64,7 +80,11 @@ const pageLoader = (pageUrl, outputDir = process.cwd()) => {
       ]),
     )
     .then(([page]) => fs.writeFile(htmlPath, page.html))
-    .then(() => htmlPath);
+    .then(() => {
+      log("page saved to %s", htmlPath);
+
+      return htmlPath;
+    });
 };
 
 export default pageLoader;

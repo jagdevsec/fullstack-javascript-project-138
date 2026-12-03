@@ -4,6 +4,7 @@ import axios from "axios";
 import * as cheerio from "cheerio";
 import debug from "debug";
 import axiosDebugLog from "axios-debug-log";
+import Listr from "listr";
 
 const log = debug("page-loader");
 
@@ -126,13 +127,15 @@ const pageLoader = (pageUrl, outputDir = process.cwd()) => {
           }),
       ]),
     )
-    .then(([page]) =>
-      Promise.all([
-        page,
-        ...page.resources.map((resource) => downloadResource(resource, filesDir)),
-      ]),
-    )
-    .then(([page]) => writeFile(htmlPath, page.html, outputDir))
+    .then(([page]) => {
+      const tasks = page.resources.map((resource) => ({
+        title: resource.url,
+        task: () => downloadResource(resource, filesDir),
+      }));
+
+      return new Listr(tasks, { concurrent: true }).run().then(() => page);
+    })
+    .then((page) => writeFile(htmlPath, page.html, outputDir))
     .then(() => {
       log("page saved to %s", htmlPath);
 

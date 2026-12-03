@@ -42,6 +42,18 @@ import pageLoader from "@hexlet/code";
 pageLoader("https://codica.la/cursos", "/var/tmp").then((filepath) => console.log(filepath));
 ```
 
+### Progreso de la descarga
+
+Los recursos se descargan en paralelo con [listr](https://github.com/SamVerschueren/listr) (`concurrent: true`), que muestra en la terminal el estado de cada descarga:
+
+```bash
+$ page-loader --output /var/tmp https://codica.la/cursos
+ ✔ https://codica.la/assets/professions/nodejs.png
+ ✔ https://codica.la/assets/application.css
+ ✔ https://codica.la/packs/js/runtime.js
+/var/tmp/codica-la-cursos.html
+```
+
 ### Depuración
 
 La biblioteca registra sus eventos con [debug](https://github.com/debug-js/debug) en el namespace `page-loader`. Las peticiones de axios se registran en el namespace `axios` (con `axios-debug-log`).
@@ -73,6 +85,7 @@ Failed to load page https://codica.la/no-existe: request failed with status code
 
 ### Grabaciones
 
+- Instalación y descarga con progreso (listr, descargas concurrentes): [https://asciinema.org/a/UY3TFj7zwHFl10Do](https://asciinema.org/a/UY3TFj7zwHFl10Do)
 - Manejo de errores (directorio inexistente y página 404): [https://asciinema.org/a/WGDME3Jaxni5izEm](https://asciinema.org/a/WGDME3Jaxni5izEm)
 - Logs de depuración de `page-loader` y `axios`: [https://asciinema.org/a/iKH0LfHHHbzqc3CL](https://asciinema.org/a/iKH0LfHHHbzqc3CL)
 - Descarga de una página con sus recursos locales (imágenes, estilos y scripts): [https://asciinema.org/a/6H6tXfCBXzNlwKrD](https://asciinema.org/a/6H6tXfCBXzNlwKrD)

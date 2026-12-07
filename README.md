@@ -5,7 +5,7 @@
 
 `page-loader` es una utilidad de línea de comandos que descarga una página web junto con sus imágenes, estilos y scripts, y la guarda en disco para poder abrirla sin conexión. También se puede usar como biblioteca.
 
-[![Descarga de una página con el progreso de cada recurso](https://asciinema.org/a/UY3TFj7zwHFl10Do.svg)](https://asciinema.org/a/UY3TFj7zwHFl10Do)
+[![Descarga de una página con el progreso de cada recurso](docs/demo.svg)](https://asciinema.org/a/UY3TFj7zwHFl10Do)
 
 ## Funcionalidades
 
